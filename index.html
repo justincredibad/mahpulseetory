@@ -1021,12 +1021,21 @@
     </div>
     <div class="subsection">
       <div class="subsection-head">
+        <span class="subsection-label">Filter</span>
+      </div>
+      <div class="price-grid">
+        <div class="price-field"><label for="narinType">Type</label>
+          <select id="narinType"><option value="">All (grouped by monster)</option><option value="Cleave">Cleave only</option><option value="ST">ST only</option></select></div>
+      </div>
+    </div>
+    <div class="subsection">
+      <div class="subsection-head">
         <span class="subsection-label">SBH &mdash; Sunbend Hill (Lv. 235)</span>
       </div>
       <div class="table-scroll">
         <table>
           <thead>
-            <tr><th>Book</th><th>7d avg</th><th>7d volume</th><th>7d low</th><th>7d high</th></tr>
+            <tr><th>Book</th><th>Type</th><th>7d avg</th><th>7d volume</th><th>7d low</th><th>7d high</th></tr>
           </thead>
           <tbody id="narinBodySBH"></tbody>
         </table>
@@ -1039,7 +1048,7 @@
       <div class="table-scroll">
         <table>
           <thead>
-            <tr><th>Book</th><th>7d avg</th><th>7d volume</th><th>7d low</th><th>7d high</th></tr>
+            <tr><th>Book</th><th>Type</th><th>7d avg</th><th>7d volume</th><th>7d low</th><th>7d high</th></tr>
           </thead>
           <tbody id="narinBodyWRK"></tbody>
         </table>
@@ -2422,14 +2431,15 @@
       mons.appendChild(tr);
     });
 
+    var typeSel = document.getElementById("narinType").value;
     ["SBH", "WRK"].forEach(function (area) {
       var body = document.getElementById("narinBody" + area);
       if (!body) return;
       body.innerHTML = "";
-      NARIN_MONS.filter(function (m) { return m[1] === area; }).forEach(function (m) {
+      NARIN_MONS.filter(function (m) { return m[1] === area && (!typeSel || m[6] === typeSel); }).forEach(function (m) {
         var htr = document.createElement("tr");
         var htd = document.createElement("td");
-        htd.colSpan = 5;
+        htd.colSpan = 6;
         htd.className = "subsection-label";
         htd.textContent = m[2] + " \u00b7 " + m[0] + " \u00b7 " + m[6] + " \u00b7 " + fmt(m[4]) + " HP \u00b7 value / kill " + fmt(Math.round(ev[m[0]] || 0));
         htr.appendChild(htd);
@@ -2452,6 +2462,7 @@
             cell.appendChild(nm);
             nameTd.appendChild(cell);
             tr.appendChild(nameTd);
+            tr.appendChild(narinTd(m[6]));
             [d[3], d[4], d[5], d[6]].forEach(function (c) {
               tr.appendChild(narinTd(c == null ? "\u2014" : fmt(c), "num-cell"));
             });
@@ -2460,6 +2471,8 @@
       });
     });
   }
+
+  document.getElementById("narinType").addEventListener("input", renderNarin);
 
   function renderShop() {
     var body = document.getElementById("shopBody");
