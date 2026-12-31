@@ -1133,6 +1133,35 @@
     </div>
   </section>
 
+  <section class="ozb card">
+    <h2>Oz&rsquo;s Brilliant Belt crafting cost</h2>
+    <p class="sub" style="margin-bottom: 4px;">Maker recipe (Maker Lv. 3, 100% success, 25,300,000 mesos): 1 Yellow Belt, 1 Targa&rsquo;s Foot, 1 Scarlion Boss&rsquo;s Foot, 45 Pieces of Time, 3 Rocks of Time and 1 Brilliance Fragment. &ldquo;Market&rdquo; is the 7-day average; &ldquo;Target&rdquo; is the median daily low over the last 14 sale days, a realistic price to aim for. &ldquo;Your WS price&rdquo; is the rate quoted to you, where you have one. Sales paid in WS carry no tax. Snapshot from <span id="ozbAsOf"></span>.</p>
+    <div class="subsection">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>Component</th><th>Qty</th><th>Market (each)</th><th>Target (each)</th><th>Your WS price (each)</th><th>Market (total)</th><th>Target (total)</th></tr>
+          </thead>
+          <tbody id="ozbBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="subsection">
+      <div class="subsection-head">
+        <span class="subsection-label">Total cost and profit per belt</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>Buying at</th><th>Cost (mesos)</th><th>Cost (WS)</th><th>Sells 1 for 17 WS</th><th>Sells 2 for 33 WS</th><th>Sells 3 for 50 WS</th></tr>
+          </thead>
+          <tbody id="ozbTotals"></tbody>
+        </table>
+      </div>
+      <p class="sub" style="margin: 8px 0 0;">Profit is per belt, in WS. The &ldquo;your WS prices&rdquo; row uses your quoted WS price for each part and market mesos for the two feet. The fee is included in every row.</p>
+    </div>
+  </section>
+
   <p class="foot">Saved locally in this browser &mdash; private to this device, nothing leaves your machine.</p>
 </div>
 
@@ -1684,6 +1713,7 @@
     renderShop();
     renderNarin();
     renderVbp();
+    renderOzb();
   }
 
   function renderSelect() {
@@ -2591,6 +2621,63 @@
   }
 
   document.getElementById("narinType").addEventListener("input", renderNarin);
+
+  var OZB_ASOF = "Dec 31, 2026";
+  // [component, item id, qty, market 7d avg, target (median daily low, 14 sale days), WS price per unit or null]
+  var OZB_DATA = [["Yellow Belt",1132001,1,72000000,68600000,2.0],["Rock of Time",4021010,3,56444700,56840000,1.6666666666666667],["Brilliance Fragment",4032924,1,249218833,244509946,7.0],["Piece of Time",4020009,45,325300,345722,0.01],["Targa's Foot",4001241,1,7741145,6860000,null],["Scarlion Boss's Foot",4001242,1,7781178,7583566,null]];
+  var OZB_FEE = 25300000;
+  var OZB_SALES = [[1, 17], [2, 33], [3, 50]];
+
+  function renderOzb() {
+    var body = document.getElementById("ozbBody");
+    if (!body) return;
+    document.getElementById("ozbAsOf").textContent = OZB_ASOF;
+    var wsPrice = prices[WS] != null ? prices[WS] : DEFAULT_PRICES[WS];
+    function ws(n) { return (Math.round(n * 100) / 100).toFixed(2); }
+    function mil(n) { return n == null ? "—" : (Math.round(n / 10000) / 100).toFixed(2) + "M"; }
+
+    var mk = 0, tg = 0, yw = 0;
+    body.innerHTML = "";
+    OZB_DATA.forEach(function (d) {
+      var qty = d[2], market = d[3] || 0, target = d[4] || market;
+      mk += market * qty;
+      tg += target * qty;
+      yw += (d[5] != null ? d[5] * wsPrice : market) * qty;
+      var tr = document.createElement("tr");
+      tr.appendChild(narinTd(d[0]));
+      tr.appendChild(narinTd(qty, "num-cell"));
+      tr.appendChild(narinTd(market >= 1000000 ? mil(market) : fmt(market), "num-cell"));
+      tr.appendChild(narinTd(target >= 1000000 ? mil(target) : fmt(target), "num-cell"));
+      tr.appendChild(narinTd(d[5] != null ? ws(d[5]) + " WS" : "—", "num-cell"));
+      tr.appendChild(narinTd(mil(market * qty), "num-cell"));
+      tr.appendChild(narinTd(mil(target * qty), "num-cell"));
+      body.appendChild(tr);
+    });
+    var fr = document.createElement("tr");
+    fr.appendChild(narinTd("Maker fee"));
+    fr.appendChild(narinTd(1, "num-cell"));
+    fr.appendChild(narinTd(mil(OZB_FEE), "num-cell"));
+    fr.appendChild(narinTd(mil(OZB_FEE), "num-cell"));
+    fr.appendChild(narinTd("—", "num-cell"));
+    fr.appendChild(narinTd(mil(OZB_FEE), "num-cell"));
+    fr.appendChild(narinTd(mil(OZB_FEE), "num-cell"));
+    body.appendChild(fr);
+
+    var totals = document.getElementById("ozbTotals");
+    totals.innerHTML = "";
+    [["Market prices", mk + OZB_FEE], ["Target prices", tg + OZB_FEE], ["Your WS prices", yw + OZB_FEE]].forEach(function (t) {
+      var costWs = t[1] / wsPrice;
+      var tr = document.createElement("tr");
+      tr.appendChild(narinTd(t[0]));
+      tr.appendChild(narinTd(mil(t[1]), "num-cell"));
+      tr.appendChild(narinTd(ws(costWs), "num-cell"));
+      OZB_SALES.forEach(function (sl) {
+        var profit = sl[1] / sl[0] - costWs;
+        tr.appendChild(narinTd((profit >= 0 ? "+" : "") + ws(profit) + " WS (" + mil(profit * wsPrice) + ")", "num-cell"));
+      });
+      totals.appendChild(tr);
+    });
+  }
 
   var VBP_ASOF = "Dec 18, 2026";
   // [monster, area, map, mob level, HP, exp, spawns, type]
